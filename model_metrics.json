@@ -1,0 +1,14 @@
+{
+  "feature_set": "FlowGuard_Behavioral_21",
+  "n_features": 21,
+  "n_pca_components": 4,
+  "pca_explained_variance_pct": 97.9,
+  "k": 4,
+  "silhouette_20k": 0.8366,
+  "hierarchical_silhouette_5k": 0.8347,
+  "davies_bouldin_20k": 0.2143,
+  "binary_ari": 0.2902,
+  "multiclass_nmi": 0.4336,
+  "iso_forest_roc_auc": 0.6526,
+  "lof_roc_auc_50k": 0.438
+}

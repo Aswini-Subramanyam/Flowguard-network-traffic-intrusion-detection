@@ -1,0 +1,6 @@
+{
+  "0": "High-Throughput Active TCP & DoS Floods",
+  "1": "Long-Lived / Idle-Heavy TCP & Slow-DoS",
+  "2": "Pure Benign Baseline (UDP / Steady Flows)",
+  "3": "High-Risk Portscan & Failed Probes"
+}

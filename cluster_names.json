@@ -1,0 +1,13 @@
+{
+    "0": "PortScan",
+    "1": "Long_Session_Benign",
+    "2": "Moderate_Throughput",
+    "3": "Idle_Long_Benign",
+    "4": "DoS_Hulk",
+    "5": "DDoS_Mixed_Small",
+    "6": "Mixed_Attack",
+    "7": "Attempted_Attacks",
+    "8": "Long_Session_Benign_Heavy",
+    "9": "Short_Burst_Benign",
+    "10": "DDoS_Mixed_Large"
+}

@@ -1,0 +1,4 @@
+Algorithm,Clusters,Silhouette
+KMeans,11,0.6474
+Hierarchical,11,0.6388
+DBSCAN,45,0.6481

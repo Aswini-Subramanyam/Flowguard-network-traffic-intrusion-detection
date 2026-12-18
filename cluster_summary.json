@@ -1,0 +1,102 @@
+{
+  "0": {
+    "profile_name": "High-Throughput Active TCP & DoS Floods",
+    "count": 415622,
+    "share_pct": 19.82,
+    "attack_rate_pct": 49.08,
+    "top_label": "BENIGN",
+    "medians": {
+      "Log_Flow Duration": 12.66,
+      "Log_Flow Bytes/s": 9.7,
+      "Log_Total Fwd Packet": 2.2,
+      "Log_Total Bwd packets": 2.08,
+      "Log_Total Length of Fwd Packet": 5.92,
+      "Log_Total Length of Bwd Packet": 9.36,
+      "Log_Flow IAT Mean": 9.71,
+      "Log_Flow IAT Std": 10.61,
+      "Log_Active Mean": 0.0,
+      "Log_Idle Mean": 0.0,
+      "Packet Length Mean": 703.18,
+      "FWD Init Win Bytes": 29200.0,
+      "Bwd Init Win Bytes": 235.0,
+      "PSH Flag Count": 2.0,
+      "SYN Flag Count": 2.0,
+      "Protocol": 6.0
+    }
+  },
+  "1": {
+    "profile_name": "Long-Lived / Idle-Heavy TCP & Slow-DoS",
+    "count": 467082,
+    "share_pct": 22.28,
+    "attack_rate_pct": 16.46,
+    "top_label": "BENIGN",
+    "medians": {
+      "Log_Flow Duration": 17.71,
+      "Log_Flow Bytes/s": 4.56,
+      "Log_Total Fwd Packet": 2.4,
+      "Log_Total Bwd packets": 2.3,
+      "Log_Total Length of Fwd Packet": 6.23,
+      "Log_Total Length of Bwd Packet": 8.29,
+      "Log_Flow IAT Mean": 14.26,
+      "Log_Flow IAT Std": 15.15,
+      "Log_Active Mean": 11.83,
+      "Log_Idle Mean": 16.12,
+      "Packet Length Mean": 189.1,
+      "FWD Init Win Bytes": 8192.0,
+      "Bwd Init Win Bytes": 229.0,
+      "PSH Flag Count": 4.0,
+      "SYN Flag Count": 2.0,
+      "Protocol": 6.0
+    }
+  },
+  "2": {
+    "profile_name": "Pure Benign Baseline (UDP / Steady Flows)",
+    "count": 957657,
+    "share_pct": 45.67,
+    "attack_rate_pct": 0.07,
+    "top_label": "BENIGN",
+    "medians": {
+      "Log_Flow Duration": 10.32,
+      "Log_Flow Bytes/s": 9.13,
+      "Log_Total Fwd Packet": 1.1,
+      "Log_Total Bwd packets": 1.1,
+      "Log_Total Length of Fwd Packet": 4.26,
+      "Log_Total Length of Bwd Packet": 5.14,
+      "Log_Flow IAT Mean": 9.24,
+      "Log_Flow IAT Std": 4.56,
+      "Log_Active Mean": 0.0,
+      "Log_Idle Mean": 0.0,
+      "Packet Length Mean": 72.0,
+      "FWD Init Win Bytes": 0.0,
+      "Bwd Init Win Bytes": 0.0,
+      "PSH Flag Count": 0.0,
+      "SYN Flag Count": 0.0,
+      "Protocol": 17.0
+    }
+  },
+  "3": {
+    "profile_name": "High-Risk Portscan & Failed Probes",
+    "count": 256447,
+    "share_pct": 12.23,
+    "attack_rate_pct": 90.76,
+    "top_label": "Portscan",
+    "medians": {
+      "Log_Flow Duration": 3.91,
+      "Log_Flow Bytes/s": 0.0,
+      "Log_Total Fwd Packet": 0.69,
+      "Log_Total Bwd packets": 0.69,
+      "Log_Total Length of Fwd Packet": 0.0,
+      "Log_Total Length of Bwd Packet": 0.0,
+      "Log_Flow IAT Mean": 3.85,
+      "Log_Flow IAT Std": 0.0,
+      "Log_Active Mean": 0.0,
+      "Log_Idle Mean": 0.0,
+      "Packet Length Mean": 0.0,
+      "FWD Init Win Bytes": 1024.0,
+      "Bwd Init Win Bytes": 0.0,
+      "PSH Flag Count": 0.0,
+      "SYN Flag Count": 1.0,
+      "Protocol": 6.0
+    }
+  }
+}

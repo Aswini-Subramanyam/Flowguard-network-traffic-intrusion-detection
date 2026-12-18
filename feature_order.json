@@ -1,0 +1,23 @@
+[
+  "Packet Length Mean",
+  "Packet Length Std",
+  "Packet Length Min",
+  "SYN Flag Count",
+  "PSH Flag Count",
+  "RST Flag Count",
+  "FIN Flag Count",
+  "FWD Init Win Bytes",
+  "Bwd Init Win Bytes",
+  "Log_Total Fwd Packet",
+  "Log_Total Bwd packets",
+  "Log_Total Length of Fwd Packet",
+  "Log_Total Length of Bwd Packet",
+  "Log_Flow Duration",
+  "Log_Flow Bytes/s",
+  "Log_Flow IAT Mean",
+  "Log_Flow IAT Std",
+  "Log_Active Mean",
+  "Log_Idle Mean",
+  "Protocol",
+  "PortGroup"
+]
