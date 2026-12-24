@@ -4,7 +4,7 @@ import plotly.express as px
 import streamlit as st
 from sklearn.cluster import DBSCAN, AgglomerativeClustering, KMeans
 from sklearn.decomposition import PCA
-from sklearn.metrics import davies_bouldin_score, silhouette_score
+from sklearn.metrics import calinski_harabasz_score, davies_bouldin_score, silhouette_score
 
 import fg
 
@@ -14,6 +14,15 @@ ALL = "All features"
 
 def _saved_label(art):
     return f"K-Means (saved model, k={art.n_clusters})"
+
+
+def _fmt(val, spec: str = ".4f", suffix: str = "") -> str:
+    if val is None:
+        return "—"
+    try:
+        return f"{float(val):{spec}}{suffix}"
+    except (TypeError, ValueError):
+        return str(val)
 
 
 def _space(ctx, choice, idx):
@@ -68,7 +77,8 @@ def _run(algo, ctx, choice, p):
             float(silhouette_score(M[ok], lab[ok], sample_size=min(10_000, int(ok.sum())), random_state=42)),
             4,
         )
-        m["Davies-Bouldin"] = round(float(davies_bouldin_score(M[ok], lab[ok])), 3)
+        m["Davies-Bouldin"] = round(float(davies_bouldin_score(M[ok], lab[ok])), 4)
+        m["Calinski-Harabasz"] = round(float(calinski_harabasz_score(M[ok], lab[ok])), 2)
     return {
         "key": (algo, choice, tuple(sorted(p.items()))),
         "idx": idx,
@@ -111,6 +121,7 @@ def _scatter(viz, labels, cmap, dims):
 
 def render():
     ctx, art = fg.get_ctx(), fg.get_art()
+    m = art.metrics or {}
     fg.header("Clustering", "Unsupervised learning results", ctx)
     if ctx is None:
         return fg.no_data()
@@ -134,8 +145,8 @@ def render():
             if algo in (KM, WARD):
                 params["k"] = st.slider("Number of Clusters (k)", 2, 20, art.n_clusters)
             else:
-                params["eps"] = st.slider("eps", 0.5, 3.0, 2.0, 0.1)
-                params["min_samples"] = st.slider("min_samples", 3, 50, 10)
+                params["eps"] = st.slider("eps", 0.1, 3.0, float(m.get("dbscan_best_eps", 0.5)), 0.1)
+                params["min_samples"] = st.slider("min_samples", 5, 50, 25)
             if st.button("Run Clustering", type="primary"):
                 with st.spinner("Clustering…"):
                     st.session_state["clust_run"] = _run(algo, ctx, choice, params)
@@ -212,5 +223,32 @@ def render():
                 height=440,
             )
             st.caption("Labels were never used in training. Clusters are behavioural groups, not attack classes.")
+
         st.markdown("**Notebook comparison**")
-        fg.table(fg.NB_CLUSTERING)
+        nb_clustering_df = pd.DataFrame([
+            {
+                "Algorithm": "KMeans",
+                "Clusters": m.get("k", art.n_clusters),
+                "Silhouette": _fmt(m.get("silhouette_20k"), ".4f"),
+                "Davies-Bouldin": _fmt(m.get("davies_bouldin_20k"), ".4f"),
+                "Calinski-Harabasz": _fmt(m.get("calinski_harabasz_20k"), ",.2f"),
+                "Notes": f"Selected (k={m.get('k', art.n_clusters)}): ARI {_fmt(m.get('binary_ari'), '.4f')}, NMI {_fmt(m.get('multiclass_nmi'), '.4f')}",
+            },
+            {
+                "Algorithm": "Hierarchical (Ward)",
+                "Clusters": m.get("k", art.n_clusters),
+                "Silhouette": _fmt(m.get("hierarchical_silhouette_5k"), ".4f"),
+                "Davies-Bouldin": _fmt(m.get("hierarchical_db_5k"), ".4f"),
+                "Calinski-Harabasz": _fmt(m.get("hierarchical_ch_5k"), ",.2f"),
+                "Notes": "5,000-row PCA sample; Ward linkage",
+            },
+            {
+                "Algorithm": f"DBSCAN (eps={m.get('dbscan_best_eps', 0.5)})",
+                "Clusters": m.get("dbscan_clusters_found", 8),
+                "Silhouette": _fmt(m.get("dbscan_silhouette_10k"), ".4f"),
+                "Davies-Bouldin": _fmt(m.get("dbscan_db_10k"), ".4f"),
+                "Calinski-Harabasz": _fmt(m.get("dbscan_ch_10k"), ",.2f"),
+                "Notes": f"10k PCA sample; {_fmt(m.get('dbscan_noise_pct'), '.2f', '%')} noise",
+            },
+        ])
+        fg.table(nb_clustering_df)
