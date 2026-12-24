@@ -1,4 +1,5 @@
 from pathlib import Path
+import pandas as pd
 import streamlit as st
 
 import fg
@@ -75,15 +76,40 @@ def _find_logo() -> Path | None:
     return None
 
 
+def _fmt(val, spec: str = ".4f", suffix: str = "") -> str:
+    if val is None:
+        return "—"
+    try:
+        return f"{float(val):{spec}}{suffix}"
+    except (TypeError, ValueError):
+        return str(val)
+
+
 def render():
     art = fg.get_art()
     m = art.metrics or {}
-    sil = m.get("silhouette_20k", 0.8366)
-    hc_sil = m.get("hierarchical_silhouette_5k", 0.8347)
-    db = m.get("davies_bouldin_20k", 0.2143)
+
+    # Core clustering & PCA metrics
+    pca_var = m.get("pca_explained_variance_pct", 97.9)
+    sil = m.get("silhouette_20k", 0.8350)
+    db = m.get("davies_bouldin_20k", 0.2175)
+    ch = m.get("calinski_harabasz_20k", 172523.19)
+    ari = m.get("binary_ari", 0.2902)
     nmi = m.get("multiclass_nmi", 0.4336)
 
-    fg.header("About FlowGuard", "Project Information")
+    # Cross-validation (Ward & DBSCAN)
+    hc_sil = m.get("hierarchical_silhouette_5k", 0.8347)
+    hc_db = m.get("hierarchical_db_5k", 0.2219)
+    hc_ch = m.get("hierarchical_ch_5k", 45392.29)
+
+    dbscan_eps = m.get("dbscan_best_eps", 0.5)
+    dbscan_clusters = m.get("dbscan_clusters_found", 8)
+    dbscan_noise = m.get("dbscan_noise_pct", 9.01)
+    dbscan_sil = m.get("dbscan_silhouette_10k", 0.7507)
+    dbscan_db = m.get("dbscan_db_10k", 0.5592)
+    dbscan_ch = m.get("dbscan_ch_10k", 158891.12)
+
+    fg.header("About FlowGuard", "Project Information & Model Evaluation")
 
     col_left, col_right = st.columns([2, 1], vertical_alignment="center")
 
@@ -121,22 +147,93 @@ def render():
     st.subheader("Key Highlights")
     st.markdown(
         f"""
-- **High-Separation Clustering (`Silhouette = {sil:.4f}`):** Achieved strong, compact cluster separation across 2.09M+ flows (`Davies-Bouldin = {db:.4f}`, `NMI = {nmi:.4f}`), independently validated by Ward Hierarchical clustering (`{hc_sil:.4f}`).
-- **Leak-Free Behavioral Engineering:** Engineered {len(art.features)} pure behavioral features (packet lengths, TCP flags, window sizes, timing, idle/active cycles, backward-side volume, and port groups) compressed into {art.n_components} PCA components.
+- **High-Separation Clustering (`Silhouette = {sil:.4f}`):** Achieved strong, compact cluster separation across 2.09M+ flows (`Davies-Bouldin = {db:.4f}`, `Calinski-Harabasz = {ch:,.2f}`, `ARI = {ari:.4f}`, `NMI = {nmi:.4f}`), independently validated by Ward Hierarchical (`{hc_sil:.4f}`) and outperforming DBSCAN (`{dbscan_sil:.4f}` at `eps={dbscan_eps}` with `{dbscan_noise:.2f}%` noise).
+- **Leak-Free Behavioral Engineering:** Engineered {len(art.features)} pure behavioral features compressed into {art.n_components} PCA components retaining **`{pca_var:.1f}%`** variance, visually verified via 2D PCA, t-SNE, and UMAP projections.
 - **Actionable Traffic Profiling:** Isolates a 99.93%-clean benign baseline alongside a 90.76%-attack Portscan & Probe cluster without using any labels during training.
-- **End-to-End Triage Workflow:** Combines K-Means (`k={art.n_clusters}`), Isolation Forest (200 trees), and 10-NN Euclidean similarity search in a unified interactive dashboard.
+- **End-to-End Triage Workflow:** Combines K-Means (`k={art.n_clusters}`), Isolation Forest (200 trees, benchmarked against LOF), and 10-NN Euclidean similarity search in a deterministic, high-throughput dashboard.
 """
     )
+
+    st.subheader("Model Evaluation & Benchmarks")
+
+    tab_cluster, tab_anom, tab_perf = st.tabs(
+        ["Clustering Comparison", "Anomaly Detection", "Retrieval & Pipeline Performance"]
+    )
+
+    with tab_cluster:
+        cluster_comp_df = pd.DataFrame([
+            {
+                "Algorithm": f"K-Means (Final, K={art.n_clusters})",
+                "Sample Size": "20,000 (of 2.1M)",
+                "Clusters": art.n_clusters,
+                "Noise (%)": "0.00%",
+                "Silhouette": _fmt(sil, ".4f"),
+                "Davies-Bouldin": _fmt(db, ".4f"),
+                "Calinski-Harabasz": _fmt(ch, ",.2f"),
+            },
+            {
+                "Algorithm": f"Ward Hierarchical (K={art.n_clusters})",
+                "Sample Size": "5,000",
+                "Clusters": art.n_clusters,
+                "Noise (%)": "0.00%",
+                "Silhouette": _fmt(hc_sil, ".4f"),
+                "Davies-Bouldin": _fmt(hc_db, ".4f"),
+                "Calinski-Harabasz": _fmt(hc_ch, ",.2f"),
+            },
+            {
+                "Algorithm": f"DBSCAN (Best eps={dbscan_eps})",
+                "Sample Size": "10,000",
+                "Clusters": dbscan_clusters,
+                "Noise (%)": _fmt(dbscan_noise, ".2f", "%"),
+                "Silhouette": _fmt(dbscan_sil, ".4f"),
+                "Davies-Bouldin": _fmt(dbscan_db, ".4f"),
+                "Calinski-Harabasz": _fmt(dbscan_ch, ",.2f"),
+            },
+        ])
+        st.dataframe(cluster_comp_df, use_container_width=True, hide_index=True)
+
+    with tab_anom:
+        anom_df = pd.DataFrame([
+            {
+                "Model": "Isolation Forest (Full 2.1M Flows)",
+                "ROC-AUC": _fmt(m.get("iso_forest_roc_auc"), ".4f"),
+                "Precision": _fmt(m.get("iso_forest_precision"), ".4f"),
+                "Recall": _fmt(m.get("iso_forest_recall"), ".4f"),
+                "F1-Score": _fmt(m.get("iso_forest_f1"), ".4f"),
+            },
+            {
+                "Model": "Local Outlier Factor (50k Sample)",
+                "ROC-AUC": _fmt(m.get("lof_roc_auc_50k"), ".4f"),
+                "Precision": _fmt(m.get("lof_precision_50k"), ".4f"),
+                "Recall": _fmt(m.get("lof_recall_50k"), ".4f"),
+                "F1-Score": _fmt(m.get("lof_f1_50k"), ".4f"),
+            },
+        ])
+        st.dataframe(anom_df, use_container_width=True, hide_index=True)
+
+    with tab_perf:
+        r1c1, r1c2, r1c3, r1c4 = st.columns(4)
+        r1c1.metric("10-NN Binary P@10", _fmt(m.get("nn_binary_precision_at_10"), ".2%"))
+        r1c2.metric("10-NN Exact P@10", _fmt(m.get("nn_exact_label_precision_at_10"), ".2%"))
+        r1c3.metric("10-NN Bounded R@10", _fmt(m.get("nn_exact_label_recall_at_10"), ".2%"))
+        r1c4.metric("Cross-Seed Stability (ARI)", _fmt(m.get("cross_seed_ari"), ".4f"))
+
+        r2c1, r2c2, r2c3, r2c4 = st.columns(4)
+        r2c1.metric("Full Pipeline Fit (2.1M)", _fmt(m.get("pipeline_fit_time_sec"), ".2f", " s"))
+        r2c2.metric("Inference Throughput", _fmt(m.get("throughput_flows_per_sec"), ",.0f", " /s"))
+        r2c3.metric("Peak Inference RAM (10k)", _fmt(m.get("peak_inference_mem_mib"), ".2f", " MiB"))
+        r2c4.metric("Repeat Consistency", _fmt(m.get("deterministic_match_pct"), ".1f", "%"))
 
     with st.container(border=True):
         st.markdown("**Project Info**")
         info_rows = [
             ("Dataset", "CICIDS-2017 (2.09M+ Cleaned Records)"),
             ("Features", f"80+ Raw Features → {len(art.features)} Engineered Behavioral Features"),
-            ("Pipeline", f"3-Branch Preprocessor → PCA ({art.n_components} comps) → KMeans (k={art.n_clusters}) + Isolation Forest + 10-NN"),
+            ("Pipeline", f"3-Branch Preprocessor → PCA ({art.n_components} comps, {pca_var:.1f}% var) → KMeans (k={art.n_clusters}) + Isolation Forest + 10-NN"),
+            ("Benchmarks", "Ward Hierarchical, DBSCAN (k-distance elbow), LOF, PCA/t-SNE/UMAP"),
             ("Tech Stack", "Python, Scikit-learn, Pandas, Plotly, Streamlit, NumPy"),
-            ("Developer", "Your Name"),
-            ("GitHub", "your-username/flowguard"),
+            ("Developer", "Aswini"),
+            ("GitHub", "https://github.com/Aswini-Subramanyam/Flowguard-network-traffic-intrusion-detection"),
         ]
         for label, value in info_rows:
             c1, c2 = st.columns([1, 3])
@@ -182,7 +279,7 @@ def render():
 
     st.markdown(
         '<div style="text-align:center; font-weight:600; margin-top:1.2rem; color:#1F3A5F;">'
-        'Project overview, objectives, tech stack &amp; references.'
+        'Project overview, objectives, model benchmarks, tech stack &amp; references.'
         '</div>',
         unsafe_allow_html=True,
     )
